@@ -8,6 +8,34 @@ describe('scenario registry', () => {
   const first = branches.steps[0]
   const second = { ...branches, id: 'another', number: 2 }
 
+  it('lists nine unique scenarios in curriculum order', () => {
+    expect(scenarios.map(s => s.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    expect(new Set(scenarios.map(s => s.id)).size).toBe(9)
+    for (const { steps } of scenarios.slice(1)) {
+      expect(steps.length).toBeGreaterThanOrEqual(5)
+      expect(steps.length).toBeLessThanOrEqual(7)
+      expect(steps.slice(0, -1).some(step => step.predict)).toBe(true)
+    }
+  })
+
+  it.each(scenarios)('resolves every graph reference and answer in $id', scenario => {
+    for (const { snapshot, predict } of scenario.steps) {
+      const { commits, branches, tags, head, reflog, stash } = snapshot
+      const ids = new Set(commits.map(c => c.id))
+      const current = head.mode === 'branch' ? branches[head.ref] : head.commitId
+      const targets = [
+        current, ...Object.values(branches), ...Object.values(tags),
+        ...commits.flatMap(c => c.parents), ...[...reflog, ...stash].map(entry => entry.commitId),
+      ]
+      for (const target of targets) expect(ids).toContain(target)
+      expect(reflog[0]?.commitId).toBe(current)
+      if (predict) {
+        expect(Number.isInteger(predict.correctIndex)).toBe(true)
+        expect(predict.options[predict.correctIndex]).toBeDefined()
+      }
+    }
+  })
+
   it('loads the verified fixture and sorts registered scenarios by number', () => {
     expect(scenarios[0]).toBe(branches)
     expect(createRegistry([second, branches])).toEqual([branches, second])
@@ -35,6 +63,8 @@ describe('scenario registry', () => {
     }
     const root = first.snapshot.commits[0]!
     expect(() => validate({ branches: { main: 'c9' } })).toThrow(/Unknown commit/)
+    expect(() => validate({ tags: { release: 'c9' } })).toThrow(/Unknown commit/)
+    expect(() => validate({ reflog: [{ ref: 'HEAD', commitId: 'c9', message: 'missing' }] })).toThrow(/Unknown commit/)
     expect(() => validate({ head: { mode: 'branch', ref: 'missing' } })).toThrow(/HEAD/)
     expect(() => validate({ head: { mode: 'detached', commitId: 'c9' } })).toThrow(/Unknown commit/)
     expect(() => validate({ commits: [root, root] })).toThrow(/Duplicate/)

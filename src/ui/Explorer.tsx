@@ -13,7 +13,7 @@ function Graph({ snapshot }: { snapshot: GraphSnapshot }) {
   return <section className="panel">
     <h2><Icon name="graph" />Commit graph <small>{commits.length} commits</small></h2>
     <div className="canvas">
-      <div className="graph" style={{ minWidth: commits.length * 108, maxWidth: commits.length * 200, height }}>
+      <div className="graph" style={{ minWidth: commits.length * 140, maxWidth: commits.length * 200, height }}>
         <svg width="100%" height="100%" aria-hidden="true">
           {commits.map(({ id, parents }) => parents.map(parent => {
             const from = positions.get(parent)!
@@ -21,17 +21,18 @@ function Graph({ snapshot }: { snapshot: GraphSnapshot }) {
             return <line key={id + parent} x1={from.x} x2={to.x} y1={from.y} y2={to.y} />
           }))}
         </svg>
-        {commits.map(({ id, message, parents }) => {
+        {commits.map(({ id, message, parents, reachable }) => {
           const { x, y } = positions.get(id)!
           return <div key={id} className={id === current ? 'node current' : 'node'} style={{ left: x, top: y }}>
-            <div className="refs">
+            <div className="refs" style={{ width: 140 }}>
+              {!reachable && <small>unreachable</small>}
               {current === id && <b>HEAD{head.mode === 'branch' ? ` → ${head.ref}` : ' detached'}</b>}
               {Object.entries(branches).map(([name, tip]) => tip === id &&
                 !(head.mode === 'branch' && head.ref === name) && <span key={name}>{name}</span>)}
               {Object.entries(tags).map(([name, tip]) => tip === id && <span key={name}>tag: {name}</span>)}
             </div>
             <strong title={`Parents: ${parents.join(', ') || 'none'}`}>{id}</strong>
-            <div className="message">{message}</div>
+            <div className="message" style={{ width: 132 }}>{message}</div>
           </div>
         })}
       </div>

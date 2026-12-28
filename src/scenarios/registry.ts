@@ -1,5 +1,13 @@
 import type { CommitId, GraphSnapshot, Scenario } from '../core/scenario'
 import { branches } from './branches'
+import { threeTrees } from './threeTrees'
+import { reset } from './reset'
+import { mergeRebase } from './mergeRebase'
+import { conflicts } from './conflicts'
+import { detached } from './detached'
+import { reflog } from './reflog'
+import { cherryPick } from './cherryPick'
+import { modernGit } from './modernGit'
 
 function validateGraph({ commits, branches, tags, head, stash, reflog }: GraphSnapshot) {
   const graph = new Map(commits.map(commit => [commit.id, commit.parents]))
@@ -50,4 +58,6 @@ export function createRegistry(entries: readonly Scenario[]): readonly Scenario[
   return [...entries].sort((a, b) => a.number - b.number)
 }
 
-export const scenarios = createRegistry([branches])
+export const scenarios = createRegistry([
+  branches, threeTrees, reset, mergeRebase, conflicts, detached, reflog, cherryPick, modernGit,
+])
