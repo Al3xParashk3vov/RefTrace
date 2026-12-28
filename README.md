@@ -4,7 +4,7 @@ Predict what a Git command will change, then step through the result. RefTrace
 shows how HEAD, branch tips, the index and files on disk can tell different
 stories about the same commit.
 
-**Live demo** · `[https://<your-site>.onrender.com](https://reftrace.onrender.com/)` (pending deployment)
+**Live demo** · `https://reftrace.onrender.com/` (pending deployment)
 
 - **Graph Explorer** pairs a commit graph with a simulated terminal, repository
   state and prediction questions. Try scenario 04 to see two histories produce
