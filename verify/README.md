@@ -20,9 +20,7 @@ operations are local. The frontend and verifier run in separate CI jobs.
   object names to the scenario's logical IDs.
 - **02–08** use standalone examples of staging, stash, fast-forward and
   divergent merges, rebase, conflicts, detached HEAD, reset, reflog recovery,
-  cherry-pick and revert. Only 01 has a scenario file in this checkout.
-  The remaining checks use the workflows and the Command & Recovery Map
-  in `src/ui/recovery.ts`.
+  cherry-pick and revert. Only 01 compares the scenario file step by step.
 - **05 and 09** have seven version-specific checks. They cover the post-resolution
   `git merge --continue` hint, `@{p}`, `--follow=merges`, automatic blame
   exclusions, `git history squash --dry-run`, `--ref-storage-format` and

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { GraphSnapshot, Prediction, Scenario } from '../core/scenario'
 import { scenarios } from '../scenarios/registry'
 import { Icon } from './Icon'
@@ -6,13 +6,19 @@ import { Icon } from './Icon'
 function Graph({ snapshot }: { snapshot: GraphSnapshot }) {
   const { commits, branches, tags, head } = snapshot
   const current = head.mode === 'branch' ? branches[head.ref] : head.commitId
+  const canvas = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const viewport = canvas.current!
+    const node = viewport.querySelector<HTMLElement>('.current')
+    if (node) viewport.scrollLeft = node.offsetLeft - viewport.clientWidth / 2
+  }, [current, commits.length])
   const positions = new Map(commits.map(({ id, lane }, i) => [id, {
     x: `${(i + 0.5) * 100 / commits.length}%`, y: 120 + (lane ?? 0) * 170,
   }]))
   const height = Math.max(120, ...[...positions.values()].map(point => point.y)) + 95
   return <section className="panel">
     <h2><Icon name="graph" />Commit graph <small>{commits.length} commits</small></h2>
-    <div className="canvas">
+    <div className="canvas" ref={canvas} tabIndex={0} role="region" aria-label="Commit graph, scroll horizontally">
       <div className="graph" style={{ minWidth: commits.length * 140, maxWidth: commits.length * 200, height }}>
         <svg width="100%" height="100%" aria-hidden="true">
           {commits.map(({ id, parents }) => parents.map(parent => {
@@ -23,7 +29,7 @@ function Graph({ snapshot }: { snapshot: GraphSnapshot }) {
         </svg>
         {commits.map(({ id, message, parents, reachable }) => {
           const { x, y } = positions.get(id)!
-          return <div key={id} className={id === current ? 'node current' : 'node'} style={{ left: x, top: y }}>
+          return <div key={id} className={id === current ? 'node current' : reachable ? 'node' : 'node unreachable'} style={{ left: x, top: y }}>
             <div className="refs" style={{ width: 140 }}>
               {!reachable && <small>unreachable</small>}
               {current === id && <b>HEAD{head.mode === 'branch' ? ` → ${head.ref}` : ' detached'}</b>}
@@ -32,6 +38,7 @@ function Graph({ snapshot }: { snapshot: GraphSnapshot }) {
               {Object.entries(tags).map(([name, tip]) => tip === id && <span key={name}>tag: {name}</span>)}
             </div>
             <strong title={`Parents: ${parents.join(', ') || 'none'}`}>{id}</strong>
+            <span className="sr-only">Parents: {parents.join(', ') || 'none'}</span>
             <div className="message" style={{ width: 132 }}>{message}</div>
           </div>
         })}
@@ -43,15 +50,15 @@ function Graph({ snapshot }: { snapshot: GraphSnapshot }) {
 function Quiz({ prediction }: { prediction: Prediction }) {
   const [answer, setAnswer] = useState<number>()
   const { question, options, correctIndex, explanation } = prediction
-  return <section className="panel quiz">
+  return <section className="panel quiz" aria-labelledby="question">
     <h2><Icon name="idea" />Predict the next step</h2>
-    <p>{question}</p>
+    <p id="question">{question}</p>
     {options.map((option, i) => <button key={i} aria-pressed={answer === i}
       className={answer === i ? i === correctIndex ? 'correct' : 'incorrect' : ''}
       onClick={() => setAnswer(i)}>{option}</button>)}
-    {answer !== undefined && <p role="status">
+    <p role="status">{answer !== undefined && <span key={answer}>
       <strong>{answer === correctIndex ? 'Correct! ' : 'Try again. '}</strong>{explanation}
-    </p>}
+    </span>}</p>
   </section>
 }
 
@@ -61,13 +68,14 @@ function Walkthrough({ scenario, active }: { scenario: Scenario, active: boolean
   const [resetCount, setResetCount] = useState(0)
   const { snapshot, command, output, explanation, predict } = steps[index]!
   const next = steps[index + 1]
+  const step = `Step ${index + 1} of ${steps.length}`
 
   useEffect(() => {
     if (!active) return
     function onKey(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return
-      if (event.target instanceof HTMLElement &&
-        event.target.closest('input, textarea, select, [contenteditable]')) return
+      if (event.target instanceof Element &&
+        event.target.closest('input, textarea, select, [contenteditable], .canvas, dialog, [role="dialog"], [aria-modal="true"], [popover]')) return
       if (event.key === 'ArrowLeft') setIndex(i => Math.max(0, i - 1))
       if (event.key === 'ArrowRight') setIndex(i => Math.min(steps.length - 1, i + 1))
     }
@@ -77,7 +85,7 @@ function Walkthrough({ scenario, active }: { scenario: Scenario, active: boolean
 
   return <div className="workspace">
     <div className="stack">
-      <Graph snapshot={snapshot} />
+      <Graph key={resetCount} snapshot={snapshot} />
       <section className="panel terminal">
         <h2><Icon name="terminal" />Terminal <small>Simulated</small></h2>
         <pre>{command && <><b>$</b> {command}{'\n'}</>}{output.join('\n')}</pre>
@@ -95,11 +103,11 @@ function Walkthrough({ scenario, active }: { scenario: Scenario, active: boolean
     <div className="stack">
       <section className="panel step">
         <div className="row">
-          <strong>Step {index + 1} of {steps.length}</strong>
+          <strong>{step}</strong>
           <button onClick={() => { setIndex(0); setResetCount(n => n + 1) }}><Icon name="reset" />Reset</button>
         </div>
         <progress value={index + 1} max={steps.length} aria-label="Scenario progress" />
-        <p aria-live="polite">{explanation}</p>
+        <p role="status"><span className="sr-only">{step}. </span>{explanation}</p>
         {next && <><div className="label">Next command</div><code>{next.command}</code></>}
         <div className="controls">
           <button disabled={!index} onClick={() => setIndex(index - 1)}><Icon name="back" />Back</button>
@@ -107,7 +115,7 @@ function Walkthrough({ scenario, active }: { scenario: Scenario, active: boolean
             {next ? 'Next step' : 'Complete'}<Icon name={next ? 'next' : 'check'} />
           </button>
         </div>
-        <small>Use ← and → to move between steps</small>
+        <small>Use ← and → to change steps or scroll the focused graph</small>
       </section>
       {predict && <Quiz key={`${resetCount}-${index}`} prediction={predict} />}
     </div>

@@ -1,5 +1,8 @@
 node_modules/
 dist/
+.agents/
+.aws/
+.codex/
 .env*
 .DS_Store
 Thumbs.db

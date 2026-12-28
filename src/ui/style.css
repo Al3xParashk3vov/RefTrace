@@ -8,6 +8,7 @@
   --soft: #efedff;
 }
 * { box-sizing: border-box }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 body, h1, h2, p, pre { margin: 0 }
 .container { width: min(1160px, 92%); margin: auto }
 main { padding-bottom: 60px }
@@ -27,7 +28,7 @@ button, .brand, .bar, nav, h2, .row, .controls, .filters, .badge, .intro, .comma
   gap: 9px;
 }
 button { justify-content: center }
-button:hover:not(:disabled), select:hover { background: #f7f6ff; border-color: #b7adfb; color: var(--accent) }
+button:hover:not(:disabled, [aria-pressed=true]), select:hover { background: #f7f6ff; border-color: #b7adfb; color: var(--accent) }
 button:disabled { opacity: .52; cursor: default }
 :focus-visible { outline: 3px solid #9282f3; outline-offset: 3px }
 svg { flex-shrink: 0 }
@@ -77,9 +78,10 @@ h2 small, .filters small { margin-left: auto }
   container-type: inline-size;
   background: radial-gradient(#dde0eb 1px, transparent 1px) center / 18px 18px;
 }
+.canvas:focus-visible { outline-offset: -3px }
 .graph { position: relative; margin: auto }
 .graph svg { display: block }
-.graph line { stroke: #998de2; stroke-width: 3 }
+.graph line { stroke: #796bca; stroke-width: 3 }
 .node { position: absolute; transform: translate(-50%, -50%); text-align: center }
 .node strong, code, pre, .refs { font: .86rem/1.6 ui-monospace, 'Liberation Mono', monospace }
 .node strong {
@@ -99,6 +101,8 @@ h2 small, .filters small { margin-left: auto }
 .refs { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; bottom: 70px }
 .refs > * { background: #d7f6eb; color: #08684d; border-radius: 7px; padding: 2px 10px }
 .refs b { background: var(--soft); color: #5238be }
+.unreachable strong, .unreachable small { color: #a53d10; background: #ffebde }
+.unreachable strong { border: 3px dashed currentColor }
 .message { top: 65px }
 .terminal { background: #191d31; color: #eff0ff; border: 0 }
 .terminal h2:first-child { border-color: #33374a; font-size: .94rem; padding-block: 14px }
@@ -122,10 +126,10 @@ progress::-webkit-progress-value { background: var(--accent) }
 .primary:hover:not(:disabled) { background: #4431ae; color: white }
 .step small { display: block; text-align: center; margin-top: 12px }
 .quiz h2:first-child { border: 0; padding: 0 }
-.quiz p { margin-top: 12px; font-size: .94rem }
+.quiz p:not(:empty) { margin-top: 12px; font-size: .94rem }
 .quiz button { font-weight: 500; margin-top: 10px; text-align: left; width: 100%; justify-content: start }
-.quiz .correct { background: #def8eb; border-color: #51af86 }
-.quiz .incorrect { background: #fff1ed; border-color: #de836c }
+.quiz .correct { background: #def8eb; color: #08684d; border-color: currentColor }
+.quiz .incorrect { background: #fff1ed; color: #a53d10; border-color: currentColor }
 .search svg { left: 15px; color: var(--muted) }
 .search input { padding-left: 43px }
 .filters { margin-bottom: 23px; flex-wrap: wrap }
@@ -175,8 +179,4 @@ article p, .update, .empty p { margin-top: 12px; font-size: .92rem; color: #5059
 @container (max-width: 560px) {
   .refs, .message { width: 110px; font-size: .79rem }
   .refs > * { padding-inline: 5px }
-  .refs b { font-size: .72rem }
-}
-@container (max-width: 340px) {
-  .graph { zoom: .86 }
 }
